@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPACEMAN SIMULATOR PRO</title>
+    <style>
+        body { background: #0b0d17; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; margin: 0; padding: 20px; }
+        .container { max-width: 400px; margin: auto; background: #161b22; padding: 25px; border-radius: 20px; border: 1px solid #30363d; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        canvas { background: radial-gradient(circle, #1b2735 0%, #090a0f 100%); border-radius: 12px; width: 100%; height: auto; border: 1px solid #444; }
+        #multiplier { font-size: 55px; color: #00ff00; font-weight: 800; margin: 20px 0; text-shadow: 0 0 15px rgba(0,255,0,0.5); }
+        .info { font-size: 18px; margin-bottom: 15px; color: #8b949e; }
+        input { width: 85%; padding: 15px; margin-bottom: 20px; border-radius: 10px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 18px; text-align: center; }
+        .btn { width: 100%; padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; border-radius: 10px; border: none; transition: 0.3s; }
+        #btn-bet { background: #238636; color: white; }
+        #btn-bet:hover { background: #2ea043; }
+        #btn-cashout { background: #d29922; color: white; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 style="margin-top:0">👨‍🚀 SPACEMAN VIP</h2>
+        <div class="info">Saldo: <b id="balance" style="color:#fff">1000</b></div>
+        <div id="multiplier">1.00x</div>
+        <canvas id="gameCanvas" width="400" height="250"></canvas>
+        <p id="status" style="color:#8b949e; margin: 15px 0;">Siap Menghajar Bulan?</p>
+        <input type="number" id="bet-amount" value="10" placeholder="Masukkan Bet">
+        <button id="btn-bet" class="btn" onclick="startRun()">PASANG TARUHAN & TERBANG</button>
+        <button id="btn-cashout" class="btn" onclick="cashOut()">AMBIL UNTUNG (CASHOUT)</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const multiplierEl = document.getElementById('multiplier');
+        const balanceEl = document.getElementById('balance');
+        const statusEl = document.getElementById('status');
+        
+        // LINK REMOTE LU
+        const GITHUB_RAW = "https://raw.githubusercontent.com/ranggaananda9308-oss/spaceman-gacor777/main/remote2.json";
+
+        let balance = 1000, isRunning = false, currentMultiplier = 1.00;
+        let crashMultiplier = 2.00, spacemanX = 50, spacemanY = 150, angle = 0;
+
+        // SISTEM REMOTE DINAMIS (Cek tiap detik tanpa cache)
+        setInterval(() => {
+            fetch(GITHUB_RAW, { cache: 'no-store' })
+                .then(res => res.json())
+                .then(data => { 
+                    crashMultiplier = parseFloat(data.angka); 
+                    console.log("Remote Terdeteksi: " + crashMultiplier);
+                })
+                .catch(() => console.log("Menunggu Sinyal Remote..."));
+        }, 1000);
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Gambar Bintang
+            ctx.fillStyle = '#ffffff33';
+            for(let i=0; i<40; i++) ctx.fillRect(Math.random()*400, Math.random()*250, 2, 2);
+            // Gambar Spaceman
+            ctx.font = '50px Arial';
+            ctx.fillText('👨‍🚀', spacemanX, spacemanY);
+            // Garis Jejak
+            if(isRunning) {
+                ctx.strokeStyle = '#00ff00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(50, 180);
+                ctx.lineTo(spacemanX, spacemanY + 25);
+                ctx.stroke();
+            }
+        }
+
+        function update() {
+            if (!isRunning) return;
+            draw();
+            angle += 0.05;
+            spacemanY = 150 + Math.sin(angle) * 20;
+            spacemanX += 0.7;
+
+            // KECEPATAN NAIK (GACOR MODE)
+            currentMultiplier += 0.04 * (1 + currentMultiplier * 0.05);
+            multiplierEl.innerText = currentMultiplier.toFixed(2) + 'x';
+
+            if (currentMultiplier >= crashMultiplier) {
+                handleCrash();
+            } else {
+                requestAnimationFrame(update);
+            }
+        }
+
+        function startRun() {
+            let bet = parseInt(document.getElementById('bet-amount').value);
+            if (bet > balance || isNaN(bet)) return alert("Saldo Tidak Cukup!");
+            balance -= bet; balanceEl.innerText = balance;
+            isRunning = true; currentMultiplier = 1.00; spacemanX = 50;
+            multiplierEl.style.color = '#00ff00';
+            statusEl.innerText = "Spaceman Mengangkasa!";
+            document.getElementById('btn-bet').style.display = 'none';
+            document.getElementById('btn-cashout').style.display = 'block';
+            update();
+        }
+
+        function handleCrash() {
+            isRunning = false;
+            multiplierEl.style.color = '#ff4444';
+            multiplierEl.innerText = "BOOM! @ " + currentMultiplier.toFixed(2) + "x";
+            statusEl.innerText = "Coba Lagi, Bre?";
+            resetButtons();
+        }
+
+        function cashOut() {
+            if (!isRunning) return;
+            let win = parseInt(document.getElementById('bet-amount').value) * currentMultiplier;
+            balance += Math.floor(win); balanceEl.innerText = balance;
+            isRunning = false;
+            alert("🔥 PROFIT CAIR: " + win.toFixed(2) + "x");
+            resetButtons();
+        }
+
+        function resetButtons() {
+            document.getElementById('btn-bet').style.display = 'block';
+            document.getElementById('btn-cashout').style.display = 'none';
+        }
+        draw();
+    </script>
+</body>
+</html>
